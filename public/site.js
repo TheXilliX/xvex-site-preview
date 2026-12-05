@@ -1,11 +1,15 @@
+import { sync, download, privacy, whatsNew, showLatestNotes, bindDownloads } from './content.js';
+
 const main = document.querySelector('#main');
-const siteBase = location.hostname.endsWith('.github.io') ? '/xvex-site-preview' : '';
+const siteBase = document.documentElement.dataset.siteBase ?? '';
+const pagesPreview = Boolean(siteBase);
 let path = location.pathname.slice(siteBase.length) || '/';
 if (path === "/") document.body.classList.add("home-page");
 document.body.dataset.page=path;
 const menu = document.querySelector('.menu');
 const nav = document.querySelector('#nav');
 const accountLink = document.querySelector('#account-link');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const defaultFooter = document.querySelector('.site-footer').innerHTML;
 const navFrame=document.createElement('span');navFrame.className='navigation-frame';navFrame.setAttribute('aria-hidden','true');document.querySelector('.site-header').prepend(navFrame);
 function positionNavFrame(){
@@ -31,9 +35,7 @@ const dashboard = screenshot('dashboard', 'Главная X.Vex с задача�
 const note = screenshot('note', 'Заметка со списком идей и задач для прогулки');
 const board = screenshot('board', 'Доска с рисунками и стрелками между остановками прогулки');
 const kanban = screenshot('kanban', 'Канбан с колонками «В процессе» и «Выполнены»');
-const communityUrl = 'https://t.me/XVexAPP';
 const supportUrl = 'https://t.me/XVex_Support';
-const releasesUrl = 'https://github.com/TheXilliX/xvex-updates/releases';
 
 const tools = {
   note: ['Заметки', 'Записывай мысли и материалы для проектов. Используй заголовки, списки и чекбоксы, чтобы структурировать записи.', note],
@@ -56,8 +58,8 @@ function home() {
   footer.innerHTML = `<p class="footer-note">Место для мыслей.<br>Пространство для действий.</p>
     <nav aria-label="Ссылки в подвале">
       <div><strong>Приложение</strong><a href="/sync">Синхронизация</a><a href="/download">Скачать X.Vex</a></div>
-      <div><strong>Ресурсы</strong><a href="/help">Справка</a><a href="${supportUrl}">Поддержка</a><a href="${releasesUrl}">История обновлений</a></div>
-      <div><strong>Сообщество</strong><a href="${communityUrl}">Telegram</a></div>
+      <div><strong>Ресурсы</strong><a href="/help">Справка</a><a href="${supportUrl}">Поддержка</a><a href="/whats-new">Что нового</a><a href="/privacy">Данные и приватность</a></div>
+      <div><strong>Сообщество</strong><span class="muted">Канал пока недоступен</span></div>
     </nav>`;
   return `<section class="hero"><h1>Для идей, планов<br>и тараканов в голове.</h1>
     <p>Заметки, доски и канбан — в одном спокойном пространстве.</p>
@@ -79,7 +81,7 @@ function home() {
     </section>
     <section class="home-sync" aria-labelledby="sync-title">
       <h2 id="sync-title">Синхронизация между устройствами</h2>
-      <p>Начни мысль на компьютере, продолжи на телефоне. Подключай хранилища через аккаунт X.Vex, сохраняя доступ к локальным материалам без интернета.</p>
+      <p>Начни мысль на компьютере, продолжи на телефоне. Подключи хранилище через приватный репозиторий GitHub. Локальные материалы доступны без интернета.</p>
       <a class="button secondary" href="/sync">Подробнее о синхронизации</a>
     </section>
     <section class="home-download" aria-labelledby="download-title">
@@ -89,49 +91,11 @@ function home() {
     <section class="home-community" aria-labelledby="community-title">
       <h2 id="community-title">Сообщество и помощь</h2>
       <div>
-        <a href="${communityUrl}"><strong>Telegram</strong><span>Новости X.Vex и связь с сообществом.</span></a>
+        <article><strong>Сообщество</strong><span>Telegram-канал пока недоступен.</span></article>
         <a href="${supportUrl}"><strong>Поддержка</strong><span>Вопросы и сообщения об ошибках в Telegram.</span></a>
-        <a href="/help"><strong>Справка</strong><span>Установка, обновления и вход в приложение.</span></a>
-        <a href="${releasesUrl}"><strong>История обновлений</strong><span>Версии и изменения приложения.</span></a>
+        <a href="/help"><strong>Справка</strong><span>Установка, хранилища и синхронизация.</span></a>
       </div>
     </section>`;
-}
-
-function sync() {
-  const glyph = (body) => '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+body+'</svg>';
-  const cloud=glyph('<path d="M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11.7 1.8A4.2 4.2 0 0 1 18 18"/><path d="m9 16 3-3 3 3m-3-3v8"/>');
-  const offline=glyph('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-4-10 3 3 5-5"/>');
-  const layers=glyph('<path d="m12 3 10 6-10 6L2 9 12 3Zm-10 12 10 6 10-6M2 12l10 6 10-6"/>');
-  const lock=glyph('<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>');
-  const history=glyph('<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7m2-4v6l4 2"/>');
-  return `<div class="sync-page">
-    <header class="sync-hero"><span class="eyebrow">Синхронизация X.Vex</span><h1>Мысли рядом.<br>На любом твоём устройстве.</h1><p>Записывай на компьютере, продолжай на телефоне. Одно хранилище для заметок, досок и дел — с локальной копией на каждом устройстве.</p><div class="sync-actions"><a class="button" href="/account?section=sync">Подключить синхронизацию</a><a class="button secondary" href="#pricing">Доступ и цены</a></div></header>
-    <div class="sync-device-scene" aria-label="Одно хранилище на компьютере и телефоне"><div class="sync-device sync-desktop"><span class="sync-window-dots" aria-hidden="true">● ● ●</span><div><span class="sync-device-icon">${offline}</span><strong>Твоё пространство</strong><span>Заметки · Доски · Канбан</span><div class="sync-note-lines" aria-hidden="true"><i></i><i></i><i></i></div></div></div><div class="sync-connection"><span>${cloud}</span><small>Одно хранилище</small></div><div class="sync-device sync-phone"><span class="sync-phone-speaker" aria-hidden="true"></span><span class="sync-device-icon">${layers}</span><strong>Те же идеи.</strong><span>Теперь под рукой.</span><div class="sync-note-lines" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
-    <section class="sync-feature-section" aria-labelledby="sync-features"><div class="sync-section-title"><span class="eyebrow">Уже в X.Vex</span><h2 id="sync-features">Работай в своём ритме.</h2><p>Материалы остаются на устройстве. Синхронизация помогает перенести их туда, где ты продолжишь.</p></div><div class="sync-feature-grid"><article>${offline}<h3>Без интернета — тоже можно</h3><p>Открывай и меняй локальные материалы офлайн. Когда появится сеть, нажми «Синхронизировать» в настройках.</p></article><article>${layers}<h3>Больше, чем заметки</h3><p>Передавай заметки, доски, канбан и папки. Вложения и настройки пока остаются на каждом устройстве отдельно.</p></article><article>${cloud}<h3>Одно название. Одно пространство.</h3><p>Подключи своё хранилище или создай новое. На другом устройстве выбери его из облака — приложение создаст локальную папку.</p></article></div></section>
-    <section class="sync-pricing" id="pricing" aria-labelledby="sync-price-title"><div class="sync-section-title"><span class="eyebrow">Доступ и цены</span><h2 id="sync-price-title">Выбери, как работать.</h2><p>Локальное пространство всегда рядом. Синхронизацию можно подключить отдельно.</p></div><div class="sync-price-grid"><article class="sync-price-card"><span class="sync-plan-label">На своём устройстве</span><h3>X.Vex</h3><p class="sync-price">Бесплатно</p><p>Для мыслей и дел, которым достаточно одного устройства.</p><ul><li>Заметки, доски и канбан</li><li>Локальные хранилища</li><li>Работа без интернета</li><li>Без обязательной регистрации</li></ul><a class="button secondary" href="/download">Скачать X.Vex</a></article><article class="sync-price-card sync-price-featured"><span class="sync-plan-label">Между устройствами</span><h3>Синхронизация X.Vex</h3><div class="sync-billing" role="group" aria-label="Период подписки"><button type="button" data-billing="month" aria-pressed="true">Месяц</button><button type="button" data-billing="year" aria-pressed="false">Год · −16%</button></div><p class="sync-price" id="sync-price-amount">299 ₽ <span class="sync-price-period">/ месяц</span></p><span class="sync-price-saving" id="sync-price-detail">3 588 ₽ за 12 месяцев при помесячной оплате</span><p>Онлайн-оплата скоро. Сейчас подключить доступ можно по промокоду или через администратора.</p><ul><li>Одно облачное хранилище на аккаунт</li><li>Подключение на компьютере и телефоне</li><li>Локальная копия на каждом устройстве</li><li>Срок доступа — по условиям промокода</li></ul><a class="button" href="/account?section=sync">Открыть аккаунт</a></article></div></section>
-    <section class="sync-roadmap" aria-labelledby="sync-next"><div class="sync-section-title"><span class="eyebrow">Следующие шаги</span><h2 id="sync-next">Сделать синхронизацию ещё лучше.</h2><p>Эти возможности в планах. В текущую версию они ещё не входят.</p></div><div class="sync-roadmap-grid"><article>${lock}<div><h3>Сквозное шифрование <span>В планах</span></h3><p>Защита содержимого так, чтобы прочитать его можно было только на твоих устройствах.</p></div></article><article>${history}<div><h3>История версий <span>В планах</span></h3><p>Возможность посмотреть изменения и вернуться к предыдущей версии материала.</p></div></article></div></section>
-    <section class="sync-faq" aria-labelledby="sync-questions"><h2 id="sync-questions">Осталось разобраться?</h2><details><summary>Как подключить хранилище?</summary><p>Войди в аккаунт в приложении и открой «Настройки → Синхронизация». Подключи текущее хранилище или создай новое. На втором устройстве войди в тот же аккаунт и загрузи хранилище из облака.</p></details><details><summary>Что происходит без интернета?</summary><p>Локальные материалы доступны для чтения и редактирования. Для обмена изменениями нужна сеть: изменения передаются автоматически, пока приложение открыто.</p></details><details><summary>Как получить доступ сейчас?</summary><p>Активируй промокод в аккаунте или обратись в <a href="${supportUrl}">поддержку</a>. Онлайн-оплата пока не подключена.</p></details><details><summary>Можно ли подключиться с телефона?</summary><p>Да, в приложении Android. Текущая тестовая сборка подключается к локальному серверу: компьютер с сервером должен быть включён, а телефон — находиться в той же сети Wi-Fi.</p></details></section>
-  </div>`;
-}
-
-function bindSyncPricing() {
-  main.querySelectorAll('[data-billing]').forEach(button=>button.onclick=()=>{
-    const annual=button.dataset.billing==='year';
-    main.querySelectorAll('[data-billing]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
-    main.querySelector('#sync-price-amount').innerHTML=annual?'2 999 ₽ <span class="sync-price-period">/ год</span>':'299 ₽ <span class="sync-price-period">/ месяц</span>';
-    main.querySelector('#sync-price-detail').textContent=annual?'≈ 250 ₽ в месяц · экономия 589 ₽ за год':'3 588 ₽ за 12 месяцев при помесячной оплате';
-  });
-}
-
-function download() {
-  return `<header class="download-hero"><span class="brand-mark" aria-hidden="true"></span><h1>X.Vex</h1><p>Твоё пространство для идей и дел.</p></header><div class="platforms narrow"><h2>Все платформы</h2>
-    <section class="platform"><div><strong>Windows</strong><small id="windows-version">Windows x64 · установщик</small></div><a id="windows-download" class="button" href="https://github.com/TheXilliX/xvex-updates/releases/download/v0.1.28/X.Vex_0.1.28_x64-setup.exe">Скачать для Windows</a></section>
-    <section class="platform"><div><strong>Android</strong><small id="android-version">ARM64 · версия 0.1.28</small><div class="channels"><span>Google Play — не опубликовано</span><span>RuStore — не опубликовано</span></div></div><a id="android-download" class="button secondary" href="https://github.com/TheXilliX/xvex-updates/releases/download/v0.1.28/X.Vex-0.1.28-Android-arm64.apk">Скачать APK</a></section>
-    <section class="platform"><div><strong>iPhone и iPad</strong><div class="channels">App Store</div></div><small>Скоро</small></section>
-    <section class="platform"><div><strong>macOS</strong><div class="channels">Mac App Store</div></div><small>Скоро</small></section>
-    <section class="platform"><div><strong>Linux</strong></div><small>Скоро</small></section>
-    <div class="help-links"><a href="https://github.com/TheXilliX/xvex-updates/releases">История обновлений</a><a href="/help#install">Установка</a></div>
-  </div>`;
 }
 
 function helpShot(name, caption, themed = true) {
@@ -146,7 +110,7 @@ function help() {
   return intro('Чем помочь?', 'Справка по X.Vex.') + `<section class="narrow faq">
     <label class="help-search"><svg width="19" height="19" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><input id="help-search" type="search" aria-label="Поиск по справке" placeholder="Поиск по справке"></label>
     <p id="no-results" class="muted" hidden>Ничего не найдено.</p>
-    <details id="install"><summary>Как установить X.Vex?</summary>
+    <details id="install"><summary>Как установить X.Vex на Windows?</summary>
       <ol>
         <li>Скачай установщик Windows x64 на <a href="/download">странице скачивания</a> и запусти его.</li>
         <li>Нажми «Далее» и следуй указаниям мастера.
@@ -157,10 +121,12 @@ function help() {
         </li>
       </ol>
     </details>
+    <details id="install-android"><summary>Как установить APK на Android?</summary>
+      <ol><li>Скачай APK на <a href="/download">странице скачивания</a> и открой его из загрузок.</li><li>Если Android попросит разрешение на установку из этого источника, разреши её для браузера или файлового менеджера, из которого открыл APK.</li><li>Подтверди установку и открой X.Vex. Если хранилище уже синхронизируется с ПК, <a href="/sync#setup">подключи его на телефоне</a>.</li></ol>
+    </details>
     <details id="open-folder"><summary>Как открыть папку как хранилище?</summary>
       <ol>
-        <li>Открой «Настройки → Хранилище» и нажми «Выбрать папку».
-          ${helpShot('open-folder', 'Кнопка «Выбрать папку» в настройках хранилища')}
+        <li>Открой «Настройки → Хранилище» и выбери импорт или открытие папки хранилища.
         </li>
         <li>Выдели нужную папку в диалоге Windows и нажми «Выбор папки». X.Vex подключит её как хранилище.
           ${helpShot('folder-picker', 'Тестовое хранилище выбрано в диалоге Windows', false)}
@@ -169,8 +135,7 @@ function help() {
     </details>
     <details id="updates"><summary>Как проверить обновления?</summary>
       <ol>
-        <li>Открой «Настройки → Общие». Рядом с текущей версией нажми «Проверить обновления».
-          ${helpShot('updates', 'Текущая версия и кнопка «Проверить обновления»')}
+        <li>Открой «Настройки» и нажми «Проверить обновления».
         </li>
         <li>Если доступна новая версия, нажми «Установить обновление» и подтверди установку. Приложение перезапустится.</li>
       </ol>
@@ -185,9 +150,9 @@ function help() {
         </li>
       </ol>
     </details>
-    <details><summary>Как работает синхронизация?</summary><p>X.Vex хранит материалы локально. Участники тестирования могут отправлять и получать материалы в настройках синхронизации.</p></details>
-    <details><summary>Как войти в приложении?</summary><p>Открой «Настройки → Аккаунт», войди в браузере и подтверди код, который показан в X.Vex.</p></details>
-    <div class="help-links"><a href="${supportUrl}">Написать в поддержку X.Vex</a><a href="${communityUrl}">Сообщество X.Vex в Telegram</a></div>
+    <details id="backup"><summary>Как сделать резервную копию или перенести хранилище?</summary><p>Открой настройки хранилища и воспользуйся экспортом. Сохрани копию отдельно от рабочего хранилища. На другом устройстве воспользуйся импортом или <a href="/sync#setup">подключи синхронизацию</a>.</p></details>
+    <details><summary>Как синхронизировать хранилище между ПК и телефоном?</summary><p>Настрой приватный репозиторий GitHub и подключи его в приложении на обоих устройствах. <a href="/sync#setup">Инструкция по подключению</a>.</p></details>
+    <div class="help-links"><a href="${supportUrl}">Написать в поддержку X.Vex</a></div>
   </section>`;
 }
 
@@ -641,10 +606,10 @@ async function run(button, action, status = main.querySelector('[role=status]'))
   } finally { button.disabled = false; }
 }
 
-const pages = { '/': home, '/sync': sync, '/download': download, '/help': help };
+const pages = { '/': home, '/sync': sync, '/download': download, '/help': help, '/privacy': privacy, '/whats-new': whatsNew };
 const emailFlowTitles = { '/confirm-email': 'Подтвердить почту', '/forgot-password': 'Восстановить пароль', '/reset-password': 'Задать новый пароль' };
 Object.assign(emailFlowTitles,{'/confirm-email-change':'Подтвердить новый адрес','/confirm-password-change':'Подтвердить смену пароля','/confirm-account-delete':'Удалить аккаунт'});
-const titles = { '/sync': 'Синхронизация', '/download': 'Скачать', '/help': 'Справка', '/account': 'Профиль', '/login': 'Войти', '/register': 'Создать аккаунт', '/connect': 'Вход в приложении' };
+const titles = { '/sync': 'Синхронизация', '/download': 'Скачать', '/help': 'Справка', '/privacy': 'Данные и приватность', '/whats-new': 'Что нового', '/account': 'Профиль', '/login': 'Войти', '/register': 'Создать аккаунт', '/connect': 'Вход в приложении' };
 titles['/admin'] = 'Админ-панель';
 async function renderRoute() {
 path = location.pathname.slice(siteBase.length).replace(/\/$/,'') || '/';
@@ -664,23 +629,12 @@ document.title = pageTitle ? pageTitle + ' · X.Vex' : 'X.Vex';
 
 if (pages[path]) {
   main.innerHTML = pages[path]();
-  if(path === "/sync") bindSyncPricing();
   for (const button of main.querySelectorAll('[data-tool]')) button.onclick = () => {
     main.querySelectorAll('[data-tool]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
     document.querySelector('#tool-preview').innerHTML = toolPreview(button.dataset.tool);
   };
-  if (path === '/' && location.hash === '#tools-title') document.querySelector('#tools-title').scrollIntoView();
-  if (path === '/download') {
-    fetch('https://api.github.com/repos/TheXilliX/xvex-updates/releases/latest').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(release => {
-      const windows = release.assets.find(asset => /_x64-setup\.exe$/.test(asset.name));
-      const android = release.assets.find(asset => /Android-arm64\.apk$/.test(asset.name));
-      if (windows) { document.querySelector('#windows-download').href = windows.browser_download_url; }
-      if (android) { document.querySelector('#android-download').href = android.browser_download_url; document.querySelector('#android-version').textContent = 'ARM64 · версия ' + release.tag_name.replace(/^v/,''); }
-    }).catch(() => {});
-    api('release').then(({ version }) => {
-      document.querySelector('#windows-version').textContent = 'Windows x64 · версия ' + version;
-    }).catch(() => {});
-  }
+  if (path === '/download') bindDownloads(main);
+  if (path === '/whats-new') showLatestNotes(main);
   if (path === '/help') {
     const entries = [...main.querySelectorAll('details')];
     const search = document.querySelector('#help-search');
@@ -689,12 +643,18 @@ if (pages[path]) {
       entries.forEach(entry => { entry.hidden = !entry.textContent.toLowerCase().includes(term); });
       document.querySelector('#no-results').hidden = entries.some(entry => !entry.hidden);
     };
-    const linkedEntry = entries.find(entry => entry.id && '#' + entry.id === location.hash);
-    if (linkedEntry) {
-      linkedEntry.open = true;
-      linkedEntry.scrollIntoView();
-    }
   }
+}
+for (const link of nav.querySelectorAll('a')) {
+  if ((link.dataset.route ?? link.pathname) === path) link.setAttribute('aria-current', 'page');
+}
+if (pagesPreview) {
+  if (!pages[path]) {
+    main.innerHTML = intro('Подключение X.Vex', 'Хранилища подключаются в настройках приложения через GitHub.')
+      + '<div class="help-links"><a href="/sync">Инструкция по синхронизации</a><a href="/download">Скачать X.Vex</a></div>';
+  }
+  positionNavFrame();
+  return;
 }
 if (!account) try {
   account = await api('account');
@@ -716,9 +676,6 @@ else {
   document.querySelector('.header-admin').hidden = true;
 }
 accountLink.removeAttribute('data-pending');
-for (const link of nav.querySelectorAll('a')) {
-  if ((link.dataset.route ?? link.pathname) === path) link.setAttribute('aria-current', 'page');
-}
 if (path === '/admin') {
   await showAdmin();
 } else if (emailFlowTitles[path]) {
@@ -730,18 +687,41 @@ if (path === '/admin') {
 positionNavFrame();
 }
 
+function focusAnchor() {
+  const id = location.hash.slice(1);
+  if (!id) return;
+  let target;
+  try { target = document.getElementById(decodeURIComponent(id)); } catch {}
+  if (!target) return;
+  if (target instanceof HTMLDetailsElement) target.open = true;
+  target.scrollIntoView();
+}
+
 await renderRoute();
+focusAnchor();
 let navigation = Promise.resolve();
+let pageAnimation;
 function navigate(url, pop = false) {
-  navigation = navigation.catch(()=>{}).then(async () => {
-    const update = async () => {
-      if (!pop) history.pushState(null,'',url);
-      menu.setAttribute('aria-expanded','false'); nav.classList.remove('open');
-      await renderRoute();
-      window.scrollTo({top:0,left:0,behavior:'instant'});
-      if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
-    };
-    await update();
+  navigation = navigation.catch(() => {}).then(async () => {
+    const next = new URL(url, location.href);
+    const nextPath = next.pathname.slice(siteBase.length).replace(/\/$/,'') || '/';
+    const animate = nextPath !== path && Object.hasOwn(pages, path) && Object.hasOwn(pages, nextPath) && !motion.matches;
+    if (!pop) history.pushState(null, '', next);
+    menu.setAttribute('aria-expanded', 'false');
+    nav.classList.remove('open');
+    pageAnimation?.cancel();
+    await renderRoute();
+    window.scrollTo({top: 0, left: 0, behavior: 'instant'});
+    focusAnchor();
+    if (animate) {
+      pageAnimation = main.animate(
+        [{opacity: 0.45, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}],
+        {duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)'},
+      );
+    }
+    const heading = main.querySelector('h1');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({preventScroll: true, focusVisible: false});
   });
 }
 document.addEventListener('click',event=>{
@@ -749,18 +729,13 @@ document.addEventListener('click',event=>{
   if (!link || event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
   const url=new URL(link.href);
   if (url.origin!==location.origin) return;
-  if(url.pathname===location.pathname && url.search===location.search){if(!url.hash){event.preventDefault();window.scrollTo({top:0,behavior:'smooth'});}return;}
+  if (url.pathname === location.pathname && url.search === location.search) {
+    if (!url.hash) { event.preventDefault(); window.scrollTo({top:0,behavior:motion.matches ? 'instant' : 'smooth'}); }
+    return;
+  }
   const route=url.pathname.slice(siteBase.length).replace(/\/$/,'') || '/';
   if (!(route in pages || route in titles || route in emailFlowTitles)) return;
   event.preventDefault(); navigate(url.href);
 });
 window.addEventListener('popstate',()=>navigate(location.href,true));
-
-
-
-
-
-
-
-
-
+window.addEventListener('hashchange', focusAnchor);

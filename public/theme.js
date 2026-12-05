@@ -24,7 +24,7 @@
     const accountLink = document.querySelector('#account-link');
     const adminLink = document.querySelector('.header-admin');
     try {
-      const cached = JSON.parse(sessionStorage.getItem('xvex-header-session'));
+      const cached = root.dataset.siteBase ? null : JSON.parse(sessionStorage.getItem('xvex-header-session'));
       if (cached) {
         accountLink.textContent = cached.signedIn ? 'Профиль' : 'Аккаунт';
         accountLink.href = cached.signedIn ? '/account' : '/login';

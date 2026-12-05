@@ -70,12 +70,13 @@ const deviceTtl = 5 * 60_000;
 const sessionTtl = 24 * 60 * 60_000;
 const syncDurations = new Set([1, 7, 30, 90, 180, 365, null]);
 const allowedDesktopOrigins = new Set(['http://127.0.0.1:1420', 'http://localhost:1420', 'http://127.0.0.1:1422', 'http://localhost:1422', 'http://10.0.2.2:1422', 'http://tauri.localhost', 'https://tauri.localhost', 'tauri://localhost']);
-const pages = new Set(['/', '/sync', '/download', '/help', '/privacy', '/whats-new', '/login', '/register', '/account', '/connect', '/admin',
+const pages = new Set(['/', '/sync', '/download', '/help', '/privacy', '/terms', '/licenses', '/status', '/support', '/delete-account', '/whats-new', '/login', '/register', '/account', '/connect', '/admin',
   '/confirm-email', '/forgot-password', '/reset-password']);
 const files = new Map([
   ['/theme.js', 'text/javascript; charset=utf-8'],
-  ['/site.js', 'text/javascript; charset=utf-8'], ['/content.js', 'text/javascript; charset=utf-8'], ['/style.css', 'text/css; charset=utf-8'],
+  ['/site.js', 'text/javascript; charset=utf-8'], ['/content.js', 'text/javascript; charset=utf-8'], ['/resources.js', 'text/javascript; charset=utf-8'], ['/style.css', 'text/css; charset=utf-8'],
   ['/assets/icons.svg', 'image/svg+xml'], ['/assets/brand.svg', 'image/svg+xml'],
+  ...['OFL', 'LUCIDE-LICENSE', 'XVex-THIRD-PARTY-NOTICES'].map(name => ['/assets/' + name + '.txt', 'text/plain; charset=utf-8']),
   ...['home', 'dashboard', 'note', 'board', 'kanban'].flatMap(name => ['light', 'dark'].map(theme => ['/assets/mobile-' + name + '-' + theme + '.jpg', 'image/jpeg'])),
   ...['mark', 'mark-on-dark', 'home-light', 'home-dark', 'dashboard-light', 'dashboard-dark', 'note-light', 'note-dark',
     'board-light', 'board-dark', 'kanban-light', 'kanban-dark'].map(name => ['/assets/' + name + '.png', 'image/png']),
@@ -224,6 +225,10 @@ async function handle(req, res) {
   if (req.method === 'GET' && route === '/api/release') {
     try { return send(res, 200, await releaseInfo()); }
     catch { return send(res, 503, { error: 'Версия временно недоступна.' }); }
+  }
+  if (req.method === 'GET' && route === '/api/status') {
+    db.prepare('SELECT 1').get();
+    return send(res, 200, { ok: true });
   }
 
   const desktop = route.startsWith('/api/device/') && route !== '/api/device/approve';

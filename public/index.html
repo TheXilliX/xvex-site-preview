@@ -21,10 +21,17 @@
     <svg class="theme-sun" width="18" height="18" aria-hidden="true"><use href="/assets/icons.svg#sun"></use></svg>
   </button>
   <a class="header-admin" href="/admin" hidden>Админ-панель</a>
-  <a id="account-link" class="header-account" href="/login" data-pending>Аккаунт</a>
+  <a id="account-link" class="header-account" href="/account">Аккаунт</a>
   <button class="menu" type="button" aria-controls="nav" aria-expanded="false" aria-label="Меню"><svg width="20" height="20" aria-hidden="true"><use href="/assets/icons.svg#menu"></use></svg></button>
 </header>
 <main id="main" class="wrap"></main>
-<footer class="site-footer wrap"><nav aria-label="Ссылки в подвале"><a href="/help">Справка</a><a href="https://t.me/XVex_Support">Поддержка</a><a href="/whats-new">Что нового</a><a href="/privacy">Данные и приватность</a></nav></footer>
+<footer class="site-footer wrap">
+  <a class="logo" href="/"><span class="brand-mark" aria-hidden="true"></span>X.Vex</a>
+  <nav aria-label="Ссылки в подвале">
+    <div><h2>Приложение</h2><a href="/download">Скачать</a><a href="/sync">Синхронизация</a><a href="/sync#pricing">Тарифы</a><a href="/account">Аккаунт</a></div>
+    <div><h2>Помощь</h2><a href="/help">Справка</a><a href="/support">Поддержка</a><a href="/whats-new">Что нового</a><a href="/status">Статус системы</a></div>
+    <div><h2>Документы</h2><a href="/privacy">Политика конфиденциальности</a><a href="/terms">Условия использования</a><a href="/licenses">Лицензии</a><a href="/delete-account">Удаление аккаунта</a></div>
+  </nav>
+</footer>
 <script type="module" src="/site.js"></script>
 </html>

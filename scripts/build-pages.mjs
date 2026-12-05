@@ -16,4 +16,33 @@ for (const path of [...publicPages.map(page => '/' + page), ...Object.keys(resou
   await writeFile('dist' + path + '/index.html', page);
 }
 let css=await readFile('public/style.css','utf8');css=css.replace(/url\((["']?)\/assets\//g,`url($1${base}/assets/`);await writeFile('dist/style.css',css);
-await writeFile('dist/pages-runtime.js',`(()=>{const base=${JSON.stringify(base)};const fix=()=>{for(const e of document.querySelectorAll('[href],[src]'))for(const a of ['href','src']){const v=e.getAttribute(a);if(v==='/download/windows'){e.setAttribute(a,'https://github.com/TheXilliX/xvex-updates/releases/latest');continue}if(v?.startsWith('/')&&!v.startsWith('//')&&!v.startsWith(base+'/'))e.setAttribute(a,base+v)}};new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',fix);const request=window.fetch.bind(window);window.fetch=(url,args)=>String(url).startsWith('/api/')?Promise.resolve(new Response(JSON.stringify({error:'Это публичный предпросмотр сайта. Для аккаунтов и синхронизации нужен сервер.'}),{status:503,headers:{'content-type':'application/json'}})):request(url,args)})();`);
+await writeFile('dist/pages-runtime.js', `(() => {
+  const base = ${JSON.stringify(base)};
+  const selector = '[href],[src]';
+  const prefix = element => {
+    for (const attribute of ['href', 'src']) {
+      const value = element.getAttribute(attribute);
+      if (value === '/download/windows') {
+        element.setAttribute(attribute, 'https://github.com/TheXilliX/xvex-updates/releases/latest');
+      } else if (value?.startsWith('/') && !value.startsWith('//') && value !== base && !value.startsWith(base + '/')) {
+        element.setAttribute(attribute, base + value);
+      }
+    }
+  };
+  new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches(selector)) prefix(node);
+        node.querySelectorAll(selector).forEach(prefix);
+      }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  const request = window.fetch.bind(window);
+  window.fetch = (url, args) => String(url).startsWith('/api/')
+    ? Promise.resolve(new Response(JSON.stringify({ error: 'Это публичный предпросмотр сайта. Для аккаунтов и синхронизации нужен сервер.' }), {
+      status: 503,
+      headers: { 'content-type': 'application/json' },
+    }))
+    : request(url, args);
+})();`);

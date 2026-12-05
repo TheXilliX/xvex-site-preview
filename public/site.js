@@ -4,30 +4,42 @@ import { resourcePages, resourceTitles } from './resources.js';
 const main = document.querySelector('#main');
 const siteBase = document.documentElement.dataset.siteBase ?? '';
 const pagesPreview = Boolean(siteBase);
-let path = location.pathname.slice(siteBase.length) || '/';
+const routeOf = pathname => pathname.slice(siteBase.length).replace(/\/$/, '') || '/';
+let path = routeOf(location.pathname);
 if (path === "/") document.body.classList.add("home-page");
 document.body.dataset.page=path;
-const menu = document.querySelector('.menu');
 const nav = document.querySelector('#nav');
 const accountLink = document.querySelector('#account-link');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const navFrame=document.createElement('span');navFrame.className='navigation-frame';navFrame.setAttribute('aria-hidden','true');document.querySelector('.site-header').prepend(navFrame);
-function positionNavFrame(){
-  const selected=document.querySelector('.site-header a[aria-current]');
-  if(!selected){navFrame.style.opacity='0';return;}
-  const first=!navFrame.dataset.ready;if(first)navFrame.style.transition='none';
-  const parent=navFrame.parentElement.getBoundingClientRect(),rect=selected.getBoundingClientRect();
-  if(!rect.width||!rect.height){navFrame.style.opacity='0';return;}
-  navFrame.style.width=rect.width+'px';navFrame.style.height=rect.height+'px';navFrame.style.transform=`translate(${rect.left-parent.left}px,${rect.top-parent.top}px)`;navFrame.style.opacity='1';
-  if(first){navFrame.dataset.ready='true';requestAnimationFrame(()=>{navFrame.style.transition='';});}
+const header = document.querySelector('.site-header');
+const navFrame = document.createElement('span');
+navFrame.className = 'navigation-frame';
+navFrame.setAttribute('aria-hidden', 'true');
+header.prepend(navFrame);
+header.classList.add('has-navigation-frame');
+
+function positionNavFrame() {
+  const selected = header.querySelector('a[aria-current]');
+  if (!selected) {
+    navFrame.removeAttribute('data-visible');
+    return;
+  }
+  const link = selected.getBoundingClientRect();
+  const bar = header.getBoundingClientRect();
+  navFrame.style.width = link.width + 'px';
+  navFrame.style.height = link.height + 'px';
+  navFrame.style.transform = `translate(${link.left - bar.left}px, ${link.top - bar.top}px)`;
+  navFrame.setAttribute('data-visible', '');
 }
-new ResizeObserver(positionNavFrame).observe(document.querySelector('.site-header'));
+
+const headerResize = new ResizeObserver(positionNavFrame);
+headerResize.observe(header);
+for (const link of header.querySelectorAll('nav a,.header-admin')) headerResize.observe(link);
+
 let code = new URLSearchParams(location.search).get('code') ?? '';
 let validCode = /^[A-F0-9]{10}$/.test(code);
 let connectPath = '/connect?code=' + encodeURIComponent(code);
 let accountPath = validCode ? connectPath : '/account';
-
-menu.onclick = () => menu.setAttribute('aria-expanded', String(nav.classList.toggle('open')));
 
 const screenshot = (name, label) => `<div role="img" class="product app-screenshot ${name}-screenshot" aria-label="${label}"></div>`;
 const homeScreenshot = screenshot('home', 'Главная X.Vex с виджетами');
@@ -495,7 +507,7 @@ function showAccount() {
   const registration = path === '/register';
   if (pagesPreview) {
     main.classList.add('auth-page');
-    main.innerHTML = `<section class="account-box auth-card"><header class="auth-heading"><span class="auth-symbol brand-mark" aria-hidden="true"></span><h1>Аккаунт X.Vex</h1><p class="muted">Публичный вход готовится. Аккаунт понадобится для платной синхронизации, управления доступом и данными.</p></header><div class="help-links"><a href="/sync#pricing">Тарифы X.Vex Sync</a><a href="/support">Поддержка</a><a href="/delete-account">Удаление аккаунта</a></div><details class="local-account-preview"><summary>Локальный предпросмотр</summary><p>На ПК с запущенным сервером X.Vex можно открыть локальный вход.</p><a href="http://127.0.0.1:4179/${registration ? 'register' : validCode ? 'connect?code=' + code : 'account'}">Открыть локальный аккаунт</a></details></section>`;
+    main.innerHTML = `<section class="account-box auth-card"><header class="auth-heading"><span class="auth-symbol brand-mark" aria-hidden="true"></span><h1>Аккаунт X.Vex</h1><p class="muted">Публичный вход готовится. Аккаунт понадобится для платной синхронизации, управления доступом и данными.</p></header><div class="help-links"><a href="/sync#pricing">Тарифы X.Vex Sync</a><a href="/support">Поддержка</a><a href="/account-data">Данные аккаунта</a><a href="/delete-account">Удаление аккаунта</a></div><details class="local-account-preview"><summary>Локальный предпросмотр</summary><p>На ПК с запущенным сервером X.Vex можно открыть локальный вход.</p><a href="http://127.0.0.1:4179/${registration ? 'register' : validCode ? 'connect?code=' + code : 'account'}">Открыть локальный аккаунт</a></details></section>`;
     return;
   }
   if (path === '/connect' && !validCode) {
@@ -629,7 +641,7 @@ Object.assign(emailFlowTitles,{'/confirm-email-change':'Подтвердить �
 const titles = { '/sync': 'Синхронизация', '/download': 'Скачать', '/help': 'Справка', '/whats-new': 'Что нового', ...resourceTitles, '/account': 'Профиль', '/login': 'Войти', '/register': 'Создать аккаунт', '/connect': 'Вход в приложении' };
 titles['/admin'] = 'Админ-панель';
 async function renderRoute() {
-path = location.pathname.slice(siteBase.length).replace(/\/$/,'') || '/';
+path = routeOf(location.pathname);
 code = new URLSearchParams(location.search).get('code') ?? '';
 validCode = /^[A-F0-9]{10}$/.test(code);
 connectPath = '/connect?code=' + encodeURIComponent(code);
@@ -661,7 +673,7 @@ if (pages[path]) {
   }
 }
 for (const link of nav.querySelectorAll('a')) {
-  if ((link.dataset.route ?? link.pathname) === path) link.setAttribute('aria-current', 'page');
+  if (link.dataset.route === path) link.setAttribute('aria-current', 'page');
 }
 if (pagesPreview) {
   accountLink.removeAttribute('data-pending');
@@ -676,10 +688,10 @@ if (pagesPreview) {
   positionNavFrame();
   return;
 }
-if (!account) try {
+if (account === undefined) try {
   account = await api('account');
   email = account.email;
-} catch {}
+} catch { account = null; }
 try { sessionStorage.setItem('xvex-header-session', JSON.stringify({ signedIn:!!email, admin:!!account?.admin })); } catch {}
 if (email) {
   accountLink.textContent = 'Профиль';
@@ -707,58 +719,62 @@ if (path === '/admin') {
 positionNavFrame();
 }
 
-function focusAnchor() {
+function focusAnchor(behavior = 'instant') {
   const id = location.hash.slice(1);
   if (!id) return;
   let target;
   try { target = document.getElementById(decodeURIComponent(id)); } catch {}
   if (!target) return;
   if (target instanceof HTMLDetailsElement) target.open = true;
-  target.scrollIntoView();
+  target.scrollIntoView({ behavior });
 }
 
 await renderRoute();
 focusAnchor();
+requestAnimationFrame(() => { navFrame.dataset.ready = ''; });
+
 let navigation = Promise.resolve();
-let pageTransition;
+let entrance;
 function navigate(url, pop = false) {
   navigation = navigation.catch(() => {}).then(async () => {
     const next = new URL(url, location.href);
-    const nextPath = next.pathname.slice(siteBase.length).replace(/\/$/,'') || '/';
-    const animate = nextPath !== path && Object.hasOwn(pages, path) && Object.hasOwn(pages, nextPath) && !motion.matches;
-    const update = async () => {
-      if (!pop) history.pushState(null, '', next);
-      menu.setAttribute('aria-expanded', 'false');
-      nav.classList.remove('open');
-      await renderRoute();
-      window.scrollTo({top: 0, left: 0, behavior: 'instant'});
-      focusAnchor();
-      const heading = main.querySelector('h1');
-      heading?.setAttribute('tabindex', '-1');
-      heading?.focus({preventScroll: true, focusVisible: false});
-    };
-    pageTransition?.skipTransition();
-    if (animate && document.startViewTransition) {
-      pageTransition = document.startViewTransition(update);
-      await pageTransition.updateCallbackDone;
-    } else {
-      await update();
-      if (animate) main.animate([{ opacity: 0.65 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    const nextPath = routeOf(next.pathname);
+    if (!pop && nextPath === path && next.search === location.search && next.hash === location.hash) {
+      if (next.hash) focusAnchor(motion.matches ? 'instant' : 'smooth');
+      else window.scrollTo({ top: 0, behavior: motion.matches ? 'instant' : 'smooth' });
+      return;
+    }
+    if (!pop) history.pushState(null, '', next);
+    if (path === nextPath && pages[path]) {
+      if (next.hash) focusAnchor(!pop && !motion.matches ? 'smooth' : 'instant');
+      else window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    const animate = nextPath !== path && !motion.matches;
+    entrance?.cancel();
+    await renderRoute();
+    const heading = main.querySelector('h1');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({ preventScroll: true, focusVisible: false });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    focusAnchor();
+    if (animate && !next.hash) {
+      entrance = main.animate(
+        [{ opacity: 0.96, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 200, easing: 'cubic-bezier(.2,.7,.25,1)' },
+      );
     }
   });
 }
-document.addEventListener('click',event=>{
-  const link=event.target.closest('a[href]');
-  if (!link || event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
-  const url=new URL(link.href);
-  if (url.origin!==location.origin) return;
-  if (url.pathname === location.pathname && url.search === location.search) {
-    if (!url.hash) { event.preventDefault(); window.scrollTo({top:0,behavior:motion.matches ? 'instant' : 'smooth'}); }
-    return;
-  }
-  const route=url.pathname.slice(siteBase.length).replace(/\/$/,'') || '/';
+
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
+  const url = new URL(link.href);
+  if (url.origin !== location.origin) return;
+  const route = routeOf(url.pathname);
   if (!(route in pages || route in titles || route in emailFlowTitles)) return;
-  event.preventDefault(); navigate(url.href);
+  event.preventDefault();
+  navigate(url.href);
 });
-window.addEventListener('popstate',()=>navigate(location.href,true));
-window.addEventListener('hashchange', focusAnchor);
+window.addEventListener('popstate', () => navigate(location.href, true));

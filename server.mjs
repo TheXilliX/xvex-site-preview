@@ -70,7 +70,7 @@ const deviceTtl = 5 * 60_000;
 const sessionTtl = 24 * 60 * 60_000;
 const syncDurations = new Set([1, 7, 30, 90, 180, 365, null]);
 const allowedDesktopOrigins = new Set(['http://127.0.0.1:1420', 'http://localhost:1420', 'http://127.0.0.1:1422', 'http://localhost:1422', 'http://10.0.2.2:1422', 'http://tauri.localhost', 'https://tauri.localhost', 'tauri://localhost']);
-const pages = new Set(['/', '/sync', '/download', '/help', '/privacy', '/terms', '/licenses', '/status', '/support', '/delete-account', '/whats-new', '/login', '/register', '/account', '/connect', '/admin',
+const pages = new Set(['/', '/sync', '/download', '/help', '/privacy', '/terms', '/licenses', '/status', '/support', '/account-data', '/delete-account', '/whats-new', '/login', '/register', '/account', '/connect', '/admin',
   '/confirm-email', '/forgot-password', '/reset-password']);
 const files = new Map([
   ['/theme.js', 'text/javascript; charset=utf-8'],
